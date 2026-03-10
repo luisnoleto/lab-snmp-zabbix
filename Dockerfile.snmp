@@ -1,0 +1,33 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    snmpd \
+    snmp \
+    snmp-mibs-downloader \
+    libsnmp-dev \
+    iproute2 \
+    iputils-ping \
+    net-tools \
+    wget \
+    curl \
+    stress-ng \
+    iperf3 \
+    procps \
+    && rm -rf /var/lib/apt/lists/*
+
+# Habilita MIBs (remove a linha que desativa)
+RUN sed -i 's/^mibs :$/# mibs :/' /etc/snmp/snmp.conf 2>/dev/null || true
+
+# Copia configuração personalizada do SNMP
+COPY snmpd.conf /etc/snmp/snmpd.conf
+
+# Copia scripts auxiliares
+COPY scripts/ /opt/scripts/
+RUN chmod +x /opt/scripts/*.sh
+
+EXPOSE 161/udp
+
+# Inicia o SNMP daemon em foreground
+CMD ["snmpd", "-f", "-Lo", "-C", "-c", "/etc/snmp/snmpd.conf"]
